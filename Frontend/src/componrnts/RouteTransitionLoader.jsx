@@ -8,7 +8,7 @@ export default function RouteTransitionLoader({ children }) {
   const [isLoading, setIsLoading] = useState(true);
 
   // Skip loader for Login and Register pages
-  const noLoaderRoutes = ["/", "/register"];
+  const noLoaderRoutes = ["/homePage", "/", "/register"];
   const shouldShowLoader = !noLoaderRoutes.includes(location.pathname);
 
   useEffect(() => {

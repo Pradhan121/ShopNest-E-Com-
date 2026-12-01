@@ -21,9 +21,9 @@ export default function HomePage() {
       setProduct(res.data.data)
     })
     .catch((err)=>{console.log(err)})
-    .finally(()=>{
-      setLoading(false)
-    })
+     .finally(()=>{
+       setLoading(false)
+     })
   },[])
 
   const addToCart=(productId)=>{
