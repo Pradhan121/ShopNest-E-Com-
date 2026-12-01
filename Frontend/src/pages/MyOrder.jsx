@@ -28,6 +28,39 @@ export default function MyOrders() {
       .catch((err) => console.log(err));
   }, []);
 
+  const getOrderColor = (status) => {
+    switch (status) {
+      case "Pending":
+        return "warning";
+      case "Confirmed":
+      case "Processing":
+        return "info";
+      case "Shipped":
+        return "primary";
+      case "Delivered":
+        return "success";
+      case "Cancelled":
+        return "error";
+      default:
+        return "default";
+    }
+  };
+
+  const getPaymentColor = (status) => {
+    switch (status) {
+      case "Paid":
+        return "success";
+      case "Pending":
+        return "warning";
+      case "Failed":
+        return "error";
+      case "Refunded":
+        return "info";
+      default:
+        return "default";
+    }
+  };
+
   return (
     <>
       <Navbar />
@@ -63,18 +96,19 @@ export default function MyOrders() {
             >
               <Typography fontSize={24}>No Orders Found 😔</Typography>
 
-              <Typography color="#94A3B8" sx={{mt:2, marginBottom: '40px'}}>
+              <Typography color="#94A3B8" sx={{ mt: 2, mb: 5 }}>
                 Looks like you haven't placed any order yet.
               </Typography>
+
               <Link
                 to="/AllProduct"
-                variant="contained"
                 style={{
                   background: "linear-gradient(90deg, #2563EB, #3B82F6)",
                   borderRadius: "8px",
-                  mt: 2,
                   fontWeight: 600,
                   padding: "10px 24px",
+                  color: "#fff",
+                  textDecoration: "none",
                 }}
               >
                 Continue Shopping
@@ -90,7 +124,6 @@ export default function MyOrders() {
                   border: "1px solid #1E293B",
                   color: "#fff",
                   transition: "0.3s",
-
                   "&:hover": {
                     transform: "translateY(-4px)",
                     boxShadow: "0 10px 25px rgba(59,130,246,.25)",
@@ -98,11 +131,14 @@ export default function MyOrders() {
                 }}
               >
                 <CardContent>
+                  {/* Order Header */}
                   <Box
                     sx={{
                       display: "flex",
                       justifyContent: "space-between",
+                      alignItems: "center",
                       flexWrap: "wrap",
+                      gap: 2,
                     }}
                   >
                     <Box>
@@ -127,76 +163,69 @@ export default function MyOrders() {
                         px: 1,
                         borderRadius: 5,
                       }}
-                      label={order.status}
-                      color={
-                        order.status === "Pending"
-                          ? "warning"
-                          : order.status === "Shipped"
-                            ? "info"
-                            : "success"
-                      }
+                      label={order.orderStatus || "Pending"}
+                      color={getOrderColor(order.orderStatus)}
                     />
                   </Box>
 
-                  <Divider
-                    sx={{
-                      my: 3,
-                      background: "#475569",
-                    }}
-                  />
+                  <Divider sx={{ my: 3, background: "#475569" }} />
 
-                  {order.products.map((product) => (
-                    <Box
-                      key={product._id}
-                      sx={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        mb: 3,
-                      }}
-                    >
+                  {/* Products */}
+                  {order.products.map((product) => {
+                    const productData = product.productId;
+
+                    if (!productData) return null;
+
+                    return (
                       <Box
+                        key={product._id}
                         sx={{
                           display: "flex",
-                          gap: 2,
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          mb: 3,
                         }}
                       >
-                        <img
-                          src={`http://localhost:3000/images/${product.productId.image}`}
-                          width="100"
-                          height="100"
-                          style={{
-                            borderRadius: 12,
-                            objectFit: "cover",
-                            border: "1px solid #334155",
+                        <Box
+                          sx={{
+                            display: "flex",
+                            gap: 2,
+                            alignItems: "center",
                           }}
-                        />
+                        >
+                          <img
+                            src={`http://localhost:3000/images/${productData.image}`}
+                            alt={productData.title}
+                            width="100"
+                            height="100"
+                            style={{
+                              borderRadius: 12,
+                              objectFit: "cover",
+                              border: "1px solid #334155",
+                            }}
+                          />
 
-                        <Box>
-                          <Typography fontSize={18} fontWeight={700}>
-                            {product.productId.title}
-                          </Typography>
+                          <Box>
+                            <Typography fontSize={18} fontWeight={700}>
+                              {productData.title}
+                            </Typography>
 
-                          <Typography color="#94A3B8">
-                            Qty : {product.quantity}
-                          </Typography>
+                            <Typography color="#94A3B8">
+                              Qty : {product.quantity}
+                            </Typography>
 
-                          <Typography color="#94A3B8">
-                            Price : ₹{product.productId.price}
-                          </Typography>
+                            <Typography color="#94A3B8">
+                              Price : ₹{productData.price}
+                            </Typography>
+                          </Box>
                         </Box>
                       </Box>
+                    );
+                  })}
 
-                    </Box>
-                  ))}
+                  <Divider sx={{ my: 3, background: "#334155" }} />
 
-                  <Divider
-                    sx={{
-                      my: 3,
-                      background: "#334155",
-                    }}
-                  />
-
+                  {/* Total Amount */}
                   <Box
                     sx={{
                       display: "flex",
@@ -210,7 +239,7 @@ export default function MyOrders() {
                     <Typography
                       sx={{
                         color: "#22C55E",
-                        fontSize: "24px",
+                        fontSize: 24,
                         fontWeight: 700,
                       }}
                     >
@@ -218,6 +247,64 @@ export default function MyOrders() {
                     </Typography>
                   </Box>
 
+                  {/* Payment Details */}
+                  <Box
+                    sx={{
+                      mt: 3,
+                      p: 2,
+                      borderRadius: 2,
+                      border: "1px solid #334155",
+                      background: "#0F172A",
+                    }}
+                  >
+                    <Typography fontWeight={700} mb={2}>
+                      💳 Payment Details
+                    </Typography>
+
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        mb: 2,
+                      }}
+                    >
+                      <Typography color="#94A3B8">Payment Method</Typography>
+
+                      <Chip
+                        label={order.paymentMethod || "COD"}
+                        size="small"
+                        sx={{
+                          backgroundColor:
+                            order.paymentMethod === "Online"
+                              ? "#7C3AED"
+                              : "#2563EB",
+                          color: "#FFFFFF",
+                          fontWeight: 700,
+                          px: 1,
+                          borderRadius: 2,
+                        }}
+                      />
+                    </Box>
+
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <Typography color="#94A3B8">Payment Status</Typography>
+
+                      <Chip
+                        label={order.paymentStatus || "Pending"}
+                        size="small"
+                        color={getPaymentColor(order.paymentStatus)}
+                      />
+                    </Box>
+                  </Box>
+
+                  {/* Delivery Address */}
                   <Box
                     sx={{
                       mt: 3,
@@ -232,9 +319,7 @@ export default function MyOrders() {
                     </Typography>
 
                     <Typography>{order.fullName}</Typography>
-
                     <Typography>{order.phone}</Typography>
-
                     <Typography>{order.address}</Typography>
 
                     <Typography>

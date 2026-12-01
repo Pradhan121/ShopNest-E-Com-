@@ -243,52 +243,76 @@ exports.deleteProduct = async (req, res) => {
 
 exports.getOrders = async (req, res) => {
   try {
-
     const orders = await Order.find()
-      .populate("userId")
-      .populate("products.productId");
+      .populate("userId", "username email")
+      .populate("products.productId")
+      .sort({ createdAt: -1 });
 
-    res.status(200).json({
+    return res.status(200).json({
       status: "Success",
       data: orders,
     });
 
   } catch (err) {
-    console.log(err)
-    res.status(500).json({
+    return res.status(500).json({
       status: "Fail",
       message: err.message,
     });
-
   }
 };
 
 exports.updateOrder = async (req, res) => {
   try {
+    const { orderStatus } = req.body;
 
-    const { status } = req.body;
+    const allowedStatus = [
+      "Pending",
+      "Confirmed",
+      "Processing",
+      "Shipped",
+      "Delivered",
+      "Cancelled"
+    ];
 
-    const order = await Order.findByIdAndUpdate(
+    if (!allowedStatus.includes(orderStatus)) {
+      return res.status(400).json({
+        status: "Fail",
+        message: "Invalid order status"
+      });
+    }
+
+    const existingOrder = await Order.findById(req.params.id);
+
+    if (!existingOrder) {
+      return res.status(404).json({
+        status: "Fail",
+        message: "Order not found"
+      });
+    }
+
+    if (["Delivered", "Cancelled"].includes(existingOrder.orderStatus)) {
+      return res.status(400).json({
+        status: "Fail",
+        message: "This order cannot be updated"
+      });
+    }
+
+    const updatedOrder = await Order.findByIdAndUpdate(
       req.params.id,
-      {
-        status,
-      },
-      {
-        new: true,
-      }
+      { orderStatus },
+      { new: true, runValidators: true }
     );
 
-    res.status(200).json({
+    return res.status(200).json({
       status: "Success",
-      data: order,
+      message: "Order status updated successfully",
+      data: updatedOrder
     });
 
   } catch (err) {
-
-    res.status(500).json({
+    return res.status(400).json({
       status: "Fail",
-      message: err.message,
+      message: err.message
     });
-
   }
 };
